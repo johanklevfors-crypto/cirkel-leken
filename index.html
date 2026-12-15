@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Creepster&display=swap" rel="stylesheet">
-<title>Cirkel-leken</title>
+<title>Cirkeln</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -112,11 +112,10 @@
 </head>
 <body>
 
-<h1>Cirkel-leken</h1>
-<p class="subtitle">Slumpvis cirkel – slå ut den som står medsols efter dig.</p>
+<h1>Cirkeln</h1>
 
 <div class="card" id="setupCard">
-  <h2>1. Lägg in namnen</h2>
+  <h2>Lägg in namnen</h2>
   <textarea id="namesInput" placeholder="Ett namn per rad, t.ex.&#10;Anna&#10;Bertil&#10;Cecilia"></textarea>
   <div class="row">
     <input type="file" id="fileInput" accept=".txt,.csv,.md">
@@ -126,14 +125,13 @@
 </div>
 
 <div class="card hidden" id="gameCard">
-  <h2>2. Cirkeln</h2>
   <div id="circleWrap"></div>
   <div id="counter"></div>
   <p class="hint">Leken sparas automatiskt i webbläsaren och ligger kvar även om du stänger sidan – tills du väljer "Börja om med nya namn". Sidans adress innehåller alltid aktuell lek: kopiera länken (eller "Dela länk") så ser andra samma cirkel.</p>
 </div>
 
 <div class="card hidden" id="actionCard">
-  <h2>3. Slå ut någon</h2>
+  <h2>Slå ut någon</h2>
   <div class="row">
     <input type="text" id="nameInput" placeholder="Skriv ett namn från cirkeln">
     <button class="btn-secondary" id="showTargetBtn">Vem slår hen ut?</button>
@@ -425,7 +423,7 @@
     }
     highlight = { shooter: p, target: target };
     selected = p;
-    message.textContent = p.name + " slår ut " + target.name + " (medsols). Säg: \u201CNu är du ute, " + target.name + "!\u201D";
+    message.textContent = p.name + " slår ut " + target.name;
     message.className = "ok";
     render();
   }
