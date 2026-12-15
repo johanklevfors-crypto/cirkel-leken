@@ -112,7 +112,7 @@
   <h2>2. Cirkeln</h2>
   <div id="circleWrap"></div>
   <div id="counter"></div>
-  <p class="hint">Leken sparas automatiskt i webbläsaren och ligger kvar även om du stänger sidan – tills du väljer "Börja om med nya namn".</p>
+  <p class="hint">Leken sparas automatiskt i webbläsaren och ligger kvar även om du stänger sidan – tills du väljer "Börja om med nya namn". Sidans adress innehåller alltid aktuell lek: kopiera länken (eller "Dela länk") så ser andra samma cirkel.</p>
 </div>
 
 <div class="card hidden" id="actionCard">
@@ -124,6 +124,7 @@
   </div>
   <div id="message"></div>
   <div class="row">
+    <button class="btn-secondary" id="shareBtn">Dela länk till denna cirkel</button>
     <button class="btn-secondary" id="reshuffleBtn">Blanda om cirkeln igen</button>
     <button class="btn-secondary" id="resetBtn">Börja om med nya namn</button>
   </div>
@@ -138,17 +139,49 @@
 
   function saveState() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(players)); } catch (e) {}
+    if (players.length >= 2) updateHash();
+  }
+
+  function normalize(data) {
+    if (Array.isArray(data) && data.length >= 2 && data.every(function (p) { return p && typeof p.name === "string"; })) {
+      return data.map(function (p) { return { name: p.name, out: !!p.out }; });
+    }
+    return null;
   }
 
   function loadState() {
+    var m = (location.hash || "").match(/lek=([A-Za-z0-9\-_]+)/);
+    if (m) {
+      var fromHash = decodeState(m[1]);
+      if (fromHash) { players = fromHash; saveState(); return true; }
+    }
     try {
       var data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      if (Array.isArray(data) && data.length >= 2 && data.every(function (p) { return p && typeof p.name === "string"; })) {
-        players = data.map(function (p) { return { name: p.name, out: !!p.out }; });
-        return true;
-      }
+      var normalized = normalize(data);
+      if (normalized) { players = normalized; return true; }
     } catch (e) {}
     return false;
+  }
+
+  function encodeState() {
+    var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(players))));
+    return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function decodeState(str) {
+    try {
+      var b64 = str.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      return normalize(JSON.parse(decodeURIComponent(escape(atob(b64)))));
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function updateHash() {
+    try {
+      history.replaceState(null, "", "#lek=" + encodeState());
+    } catch (e) {}
   }
 
   var namesInput = document.getElementById("namesInput");
@@ -164,6 +197,7 @@
   var markOutBtn = document.getElementById("markOutBtn");
   var reshuffleBtn = document.getElementById("reshuffleBtn");
   var resetBtn = document.getElementById("resetBtn");
+  var shareBtn = document.getElementById("shareBtn");
   var message = document.getElementById("message");
 
   function shuffle(arr) {
@@ -400,8 +434,22 @@
     render();
     saveState();
   });
+  shareBtn.addEventListener("click", function () {
+    if (players.length < 2) return;
+    var url = location.href;
+    var done = function () {
+      message.textContent = "Länken är kopierad! Skicka den till andra så ser de samma cirkel. Adressfältet innehåller alltid aktuell lek.";
+      message.className = "ok";
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done, function () { window.prompt("Kopiera länken:", url); });
+    } else {
+      window.prompt("Kopiera länken:", url);
+    }
+  });
   resetBtn.addEventListener("click", function () {
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}
     players = [];
     highlight = { shooter: null, target: null };
     message.textContent = "";
