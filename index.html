@@ -112,6 +112,7 @@
   <h2>2. Cirkeln</h2>
   <div id="circleWrap"></div>
   <div id="counter"></div>
+  <p class="hint">Leken sparas automatiskt i webbläsaren och ligger kvar även om du stänger sidan – tills du väljer "Börja om med nya namn".</p>
 </div>
 
 <div class="card hidden" id="actionCard">
@@ -133,6 +134,22 @@
   var players = [];
   var svgNS = "http://www.w3.org/2000/svg";
   var highlight = { shooter: null, target: null };
+  var STORAGE_KEY = "cirkel-leken-state-v1";
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(players)); } catch (e) {}
+  }
+
+  function loadState() {
+    try {
+      var data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (Array.isArray(data) && data.length >= 2 && data.every(function (p) { return p && typeof p.name === "string"; })) {
+        players = data.map(function (p) { return { name: p.name, out: !!p.out }; });
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
 
   var namesInput = document.getElementById("namesInput");
   var fileInput = document.getElementById("fileInput");
@@ -203,6 +220,7 @@
     gameCard.classList.remove("hidden");
     actionCard.classList.remove("hidden");
     render();
+    saveState();
   }
 
   function render() {
@@ -357,6 +375,7 @@
       message.className = "ok";
     }
     render();
+    saveState();
   }
 
   fileInput.addEventListener("change", function () {
@@ -379,8 +398,10 @@
     message.textContent = "Cirkeln är omblandad. Utslagna är fortfarande ute.";
     message.className = "info";
     render();
+    saveState();
   });
   resetBtn.addEventListener("click", function () {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     players = [];
     highlight = { shooter: null, target: null };
     message.textContent = "";
@@ -392,6 +413,12 @@
     counter.textContent = "";
     nameInput.value = "";
   });
+
+  if (loadState()) {
+    gameCard.classList.remove("hidden");
+    actionCard.classList.remove("hidden");
+    render();
+  }
 })();
 </script>
 </body>
