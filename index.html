@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cirkel-leken</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #f4f6fb;
+    color: #1f2937;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 64px;
+  }
+  h1 { font-size: 28px; margin-bottom: 4px; }
+  .subtitle { color: #6b7280; margin-bottom: 24px; }
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    padding: 20px;
+    width: 100%;
+    max-width: 720px;
+    margin-bottom: 20px;
+  }
+  .card h2 { font-size: 17px; margin-bottom: 12px; }
+  textarea {
+    width: 100%;
+    min-height: 120px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 15px;
+    resize: vertical;
+    font-family: inherit;
+  }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+  button {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 15px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-secondary { background: #e5e7eb; color: #1f2937; }
+  .btn-secondary:hover { background: #d1d5db; }
+  input[type="text"] {
+    flex: 1;
+    min-width: 200px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 15px;
+  }
+  input[type="file"] { font-size: 14px; color: #374151; }
+  #message {
+    margin-top: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    min-height: 22px;
+  }
+  #message.ok { color: #047857; }
+  #message.info { color: #1d4ed8; }
+  #message.error { color: #b91c1c; }
+  #counter { margin-top: 6px; color: #6b7280; font-size: 14px; }
+  #circleWrap { display: flex; justify-content: center; }
+  svg { max-width: 100%; height: auto; }
+  .player-node { cursor: pointer; }
+  .player-node text {
+    font-size: 13px;
+    fill: #1f2937;
+    paint-order: stroke;
+    stroke: #fff;
+    stroke-width: 4px;
+    text-anchor: middle;
+    dominant-baseline: middle;
+    pointer-events: none;
+  }
+  .player-node.out circle { fill: #e5e7eb; stroke: #d1d5db; }
+  .player-node.out text { fill: #9ca3af; text-decoration: line-through; }
+  .player-node.shooter circle { fill: #dbeafe; stroke: #2563eb; stroke-width: 3; }
+  .player-node.target circle { fill: #fee2e2; stroke: #dc2626; stroke-width: 3; }
+  .hidden { display: none; }
+  .hint { font-size: 13px; color: #6b7280; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<h1>Cirkel-leken</h1>
+<p class="subtitle">Slumpvis cirkel – slå ut den som står medsols efter dig.</p>
+
+<div class="card" id="setupCard">
+  <h2>1. Lägg in namnen</h2>
+  <textarea id="namesInput" placeholder="Ett namn per rad, t.ex.&#10;Anna&#10;Bertil&#10;Cecilia"></textarea>
+  <div class="row">
+    <input type="file" id="fileInput" accept=".txt,.csv,.md">
+    <button class="btn-primary" id="createBtn">Skapa slumpad cirkel</button>
+  </div>
+  <p class="hint">Tips: ladda upp en .txt-fil med ett namn per rad, eller klistra in namnen direkt.</p>
+</div>
+
+<div class="card hidden" id="gameCard">
+  <h2>2. Cirkeln</h2>
+  <div id="circleWrap"></div>
+  <div id="counter"></div>
+</div>
+
+<div class="card hidden" id="actionCard">
+  <h2>3. Slå ut någon</h2>
+  <div class="row">
+    <input type="text" id="nameInput" placeholder="Skriv ett namn från cirkeln">
+    <button class="btn-secondary" id="showTargetBtn">Vem slår hen ut?</button>
+    <button class="btn-danger" id="markOutBtn">Nu är hen ute</button>
+  </div>
+  <div id="message"></div>
+  <div class="row">
+    <button class="btn-secondary" id="reshuffleBtn">Blanda om cirkeln igen</button>
+    <button class="btn-secondary" id="resetBtn">Börja om med nya namn</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var players = [];
+  var svgNS = "http://www.w3.org/2000/svg";
+  var highlight = { shooter: null, target: null };
+
+  var namesInput = document.getElementById("namesInput");
+  var fileInput = document.getElementById("fileInput");
+  var createBtn = document.getElementById("createBtn");
+  var gameCard = document.getElementById("gameCard");
+  var actionCard = document.getElementById("actionCard");
+  var setupCard = document.getElementById("setupCard");
+  var circleWrap = document.getElementById("circleWrap");
+  var counter = document.getElementById("counter");
+  var nameInput = document.getElementById("nameInput");
+  var showTargetBtn = document.getElementById("showTargetBtn");
+  var markOutBtn = document.getElementById("markOutBtn");
+  var reshuffleBtn = document.getElementById("reshuffleBtn");
+  var resetBtn = document.getElementById("resetBtn");
+  var message = document.getElementById("message");
+
+  function shuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+    return arr;
+  }
+
+  function parseNames(text) {
+    var seen = {};
+    var list = [];
+    text.split(/[\n,;]+/).forEach(function (raw) {
+      var n = raw.trim();
+      var key = n.toLowerCase();
+      if (n && !seen[key]) { seen[key] = true; list.push(n); }
+    });
+    return list;
+  }
+
+  function activePlayers() {
+    return players.filter(function (p) { return !p.out; });
+  }
+
+  function findPlayer(name) {
+    var q = name.trim().toLowerCase();
+    if (!q) return null;
+    for (var i = 0; i < players.length; i++) {
+      if (players[i].name.toLowerCase() === q) return players[i];
+    }
+    return null;
+  }
+
+  function nextActiveClockwise(player) {
+    var idx = players.indexOf(player);
+    for (var step = 1; step < players.length; step++) {
+      var candidate = players[(idx + step) % players.length];
+      if (!candidate.out) return candidate;
+    }
+    return null;
+  }
+
+  function createCircle() {
+    var names = parseNames(namesInput.value);
+    if (names.length < 2) {
+      alert("Lägg in minst två namn för att skapa en cirkel.");
+      return;
+    }
+    players = shuffle(names).map(function (n) { return { name: n, out: false }; });
+    highlight = { shooter: null, target: null };
+    message.textContent = "";
+    message.className = "";
+    gameCard.classList.remove("hidden");
+    actionCard.classList.remove("hidden");
+    render();
+  }
+
+  function render() {
+    circleWrap.innerHTML = "";
+    var n = players.length;
+    var size = 440;
+    var cx = size / 2, cy = size / 2;
+    var radius = n <= 12 ? 160 : 175;
+    var svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + size + " " + size);
+
+    var circle = document.createElementNS(svgNS, "circle");
+    circle.setAttribute("cx", cx);
+    circle.setAttribute("cy", cy);
+    circle.setAttribute("r", radius);
+    circle.setAttribute("fill", "none");
+    circle.setAttribute("stroke", "#d1d5db");
+    circle.setAttribute("stroke-width", "2");
+    circle.setAttribute("stroke-dasharray", "6 6");
+    svg.appendChild(circle);
+
+    if (highlight.shooter && highlight.target) {
+      var a = positionOf(highlight.shooter, n, cx, cy, radius);
+      var b = positionOf(highlight.target, n, cx, cy, radius);
+      var line = document.createElementNS(svgNS, "line");
+      line.setAttribute("x1", a.x); line.setAttribute("y1", a.y);
+      line.setAttribute("x2", b.x); line.setAttribute("y2", b.y);
+      line.setAttribute("stroke", "#dc2626");
+      line.setAttribute("stroke-width", "3");
+      line.setAttribute("marker-end", "url(#arrow)");
+      var defs = document.createElementNS(svgNS, "defs");
+      var marker = document.createElementNS(svgNS, "marker");
+      marker.setAttribute("id", "arrow");
+      marker.setAttribute("viewBox", "0 0 10 10");
+      marker.setAttribute("refX", "9");
+      marker.setAttribute("refY", "5");
+      marker.setAttribute("markerWidth", "7");
+      marker.setAttribute("markerHeight", "7");
+      marker.setAttribute("orient", "auto-start-reverse");
+      var path = document.createElementNS(svgNS, "path");
+      path.setAttribute("d", "M 0 0 L 10 5 L 0 10 z");
+      path.setAttribute("fill", "#dc2626");
+      marker.appendChild(path);
+      defs.appendChild(marker);
+      svg.appendChild(defs);
+      svg.appendChild(line);
+    }
+
+    players.forEach(function (p, i) {
+      var pos = positionOf(p, n, cx, cy, radius);
+      var g = document.createElementNS(svgNS, "g");
+      g.setAttribute("class", "player-node" + (p.out ? " out" : ""));
+      if (highlight.shooter === p) g.classList.add("shooter");
+      if (highlight.target === p) g.classList.add("target");
+      var c = document.createElementNS(svgNS, "circle");
+      c.setAttribute("cx", pos.x);
+      c.setAttribute("cy", pos.y);
+      c.setAttribute("r", "9");
+      c.setAttribute("fill", "#fff");
+      c.setAttribute("stroke", "#2563eb");
+      c.setAttribute("stroke-width", "2");
+      var t = document.createElementNS(svgNS, "text");
+      t.setAttribute("x", pos.tx);
+      t.setAttribute("y", pos.ty);
+      t.textContent = p.name;
+      g.appendChild(c);
+      g.appendChild(t);
+      g.addEventListener("click", function () {
+        nameInput.value = p.name;
+        clearMessage();
+      });
+      svg.appendChild(g);
+    });
+
+    circleWrap.appendChild(svg);
+    var remaining = activePlayers().length;
+    counter.textContent = remaining + " av " + players.length + " kvar i leken";
+  }
+
+  function positionOf(player, n, cx, cy, radius) {
+    var i = players.indexOf(player);
+    var angle = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+    var x = cx + radius * Math.cos(angle);
+    var y = cy + radius * Math.sin(angle);
+    var lx = cx + (radius + 22) * Math.cos(angle);
+    var ly = cy + (radius + 22) * Math.sin(angle);
+    return { x: x, y: y, tx: lx, ty: ly };
+  }
+
+  function clearMessage() {
+    message.textContent = "";
+    message.className = "";
+    highlight = { shooter: null, target: null };
+    if (players.length) render();
+  }
+
+  function showTarget() {
+    var p = findPlayer(nameInput.value);
+    if (!p) {
+      message.textContent = "Hitta inget namn som heter \u201C" + nameInput.value.trim() + "\u201D i cirkeln.";
+      message.className = "error";
+      highlight = { shooter: null, target: null };
+      render();
+      return;
+    }
+    if (p.out) {
+      message.textContent = p.name + " är redan ute ur leken.";
+      message.className = "info";
+      highlight = { shooter: null, target: null };
+      render();
+      return;
+    }
+    var target = nextActiveClockwise(p);
+    if (!target) {
+      message.textContent = p.name + " är den enda kvar – leken är slut!";
+      message.className = "ok";
+      highlight = { shooter: null, target: null };
+      render();
+      return;
+    }
+    highlight = { shooter: p, target: target };
+    message.textContent = p.name + " slår ut " + target.name + " (medsols). Säg: \u201CNu är du ute, " + target.name + "!\u201D";
+    message.className = "ok";
+    render();
+  }
+
+  function markOut() {
+    var p = findPlayer(nameInput.value);
+    if (!p) {
+      message.textContent = "Hitta inget namn som heter \u201C" + nameInput.value.trim() + "\u201D i cirkeln.";
+      message.className = "error";
+      return;
+    }
+    if (p.out) {
+      message.textContent = p.name + " är redan ute ur leken.";
+      message.className = "info";
+      render();
+      return;
+    }
+    p.out = true;
+    highlight = { shooter: null, target: null };
+    var remaining = activePlayers().length;
+    if (remaining === 1) {
+      var winner = activePlayers()[0].name;
+      message.textContent = p.name + " är ute! " + winner + " är den sista kvar och vinner hela leken!";
+      message.className = "ok";
+    } else if (remaining === 0) {
+      message.textContent = p.name + " är ute!";
+      message.className = "ok";
+    } else {
+      message.textContent = "Nu är du ute, " + p.name + "! (" + remaining + " kvar)";
+      message.className = "ok";
+    }
+    render();
+  }
+
+  fileInput.addEventListener("change", function () {
+    var file = fileInput.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () { namesInput.value = reader.result; };
+    reader.readAsText(file);
+  });
+
+  createBtn.addEventListener("click", createCircle);
+  showTargetBtn.addEventListener("click", showTarget);
+  markOutBtn.addEventListener("click", markOut);
+  nameInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") showTarget();
+  });
+  reshuffleBtn.addEventListener("click", function () {
+    players = shuffle(players.map(function (p) { return { name: p.name, out: p.out }; }));
+    highlight = { shooter: null, target: null };
+    message.textContent = "Cirkeln är omblandad. Utslagna är fortfarande ute.";
+    message.className = "info";
+    render();
+  });
+  resetBtn.addEventListener("click", function () {
+    players = [];
+    highlight = { shooter: null, target: null };
+    message.textContent = "";
+    message.className = "";
+    gameCard.classList.add("hidden");
+    actionCard.classList.add("hidden");
+    setupCard.classList.remove("hidden");
+    circleWrap.innerHTML = "";
+    counter.textContent = "";
+    nameInput.value = "";
+  });
+})();
+</script>
+</body>
+</html>
