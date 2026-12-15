@@ -87,6 +87,7 @@
   }
   .player-node.out circle { fill: #e5e7eb; stroke: #d1d5db; }
   .player-node.out text { fill: #9ca3af; text-decoration: line-through; }
+  .player-node.selected circle { fill: #fef3c7; stroke: #f59e0b; stroke-width: 3; }
   .player-node.shooter circle { fill: #dbeafe; stroke: #2563eb; stroke-width: 3; }
   .player-node.target circle { fill: #fee2e2; stroke: #dc2626; stroke-width: 3; }
   .hidden { display: none; }
@@ -137,6 +138,7 @@
   var originalNames = [];
   var svgNS = "http://www.w3.org/2000/svg";
   var highlight = { shooter: null, target: null };
+  var selected = null;
   var STORAGE_KEY = "cirkel-leken-state-v1";
 
   function saveState() {
@@ -311,6 +313,7 @@
       var pos = positionOf(p, n, cx, cy, radius);
       var g = document.createElementNS(svgNS, "g");
       g.setAttribute("class", "player-node" + (p.out ? " out" : ""));
+      if (selected === p) g.classList.add("selected");
       if (highlight.shooter === p) g.classList.add("shooter");
       if (highlight.target === p) g.classList.add("target");
       var c = document.createElementNS(svgNS, "circle");
@@ -327,8 +330,17 @@
       g.appendChild(c);
       g.appendChild(t);
       g.addEventListener("click", function () {
-        nameInput.value = p.name;
-        clearMessage();
+        if (selected === p) {
+          selected = null;
+          nameInput.value = "";
+        } else {
+          selected = p;
+          nameInput.value = p.name;
+        }
+        highlight = { shooter: null, target: null };
+        message.textContent = "";
+        message.className = "";
+        render();
       });
       svg.appendChild(g);
     });
@@ -348,12 +360,12 @@
     return { x: x, y: y, tx: lx, ty: ly };
   }
 
-  function clearMessage() {
-    message.textContent = "";
-    message.className = "";
-    highlight = { shooter: null, target: null };
-    if (players.length) render();
-  }
+  nameInput.addEventListener("input", function () {
+    if (selected && nameInput.value.trim().toLowerCase() !== selected.name.toLowerCase()) {
+      selected = null;
+      render();
+    }
+  });
 
   function showTarget() {
     var p = findPlayer(nameInput.value);
@@ -380,6 +392,7 @@
       return;
     }
     highlight = { shooter: p, target: target };
+    selected = p;
     message.textContent = p.name + " slår ut " + target.name + " (medsols). Säg: \u201CNu är du ute, " + target.name + "!\u201D";
     message.className = "ok";
     render();
@@ -399,6 +412,7 @@
       return;
     }
     p.out = true;
+    selected = p;
     highlight = { shooter: null, target: null };
     var remaining = activePlayers().length;
     if (remaining === 1) {
@@ -433,6 +447,7 @@
   reshuffleBtn.addEventListener("click", function () {
     players = shuffle(players.map(function (p) { return { name: p.name, out: p.out }; }));
     highlight = { shooter: null, target: null };
+    selected = null;
     message.textContent = "Cirkeln är omblandad. Utslagna är fortfarande ute.";
     message.className = "info";
     render();
@@ -455,6 +470,7 @@
     if (originalNames.length < 2) return;
     players = shuffle(originalNames.slice()).map(function (n) { return { name: n, out: false }; });
     highlight = { shooter: null, target: null };
+    selected = null;
     message.textContent = "Leken är omstartad med samma namn i ny slumpad ordning – alla är med igen!";
     message.className = "ok";
     render();
@@ -466,6 +482,7 @@
     players = [];
     originalNames = [];
     highlight = { shooter: null, target: null };
+    selected = null;
     message.textContent = "";
     message.className = "";
     gameCard.classList.add("hidden");
