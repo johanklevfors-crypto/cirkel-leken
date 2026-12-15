@@ -307,9 +307,12 @@
     skull.setAttribute("y", cy);
     skull.setAttribute("text-anchor", "middle");
     skull.setAttribute("dominant-baseline", "central");
-    skull.setAttribute("font-size", "46");
+    skull.setAttribute("font-size", "92");
     skull.setAttribute("opacity", "0.9");
+    skull.setAttribute("style", "cursor:pointer;");
+    skull.setAttribute("title", "Släck lampan");
     skull.textContent = "\uD83D\uDC80";
+    skull.addEventListener("click", function () { toggleLights(); });
     svg.appendChild(skull);
 
     if (highlight.shooter && highlight.target) {
@@ -496,10 +499,11 @@
       window.prompt("Kopiera länken:", url);
     }
   });
-  lightsBtn.addEventListener("click", function () {
+  function toggleLights() {
     var off = document.body.classList.toggle("lights-out");
     lightsBtn.textContent = off ? "Tänd lampan" : "Släck lampan";
-  });
+  }
+  lightsBtn.addEventListener("click", toggleLights);
   restartBtn.addEventListener("click", function () {
     if (originalNames.length < 2) return;
     players = shuffle(originalNames.slice()).map(function (n) { return { name: n, out: false }; });
