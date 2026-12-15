@@ -125,6 +125,7 @@
   <div id="message"></div>
   <div class="row">
     <button class="btn-secondary" id="shareBtn">Dela länk till denna cirkel</button>
+    <button class="btn-secondary" id="restartBtn">Starta om med samma namn</button>
     <button class="btn-secondary" id="reshuffleBtn">Blanda om cirkeln igen</button>
     <button class="btn-secondary" id="resetBtn">Börja om med nya namn</button>
   </div>
@@ -133,6 +134,7 @@
 <script>
 (function () {
   var players = [];
+  var originalNames = [];
   var svgNS = "http://www.w3.org/2000/svg";
   var highlight = { shooter: null, target: null };
   var STORAGE_KEY = "cirkel-leken-state-v1";
@@ -153,12 +155,12 @@
     var m = (location.hash || "").match(/lek=([A-Za-z0-9\-_]+)/);
     if (m) {
       var fromHash = decodeState(m[1]);
-      if (fromHash) { players = fromHash; saveState(); return true; }
+      if (fromHash) { players = fromHash; originalNames = players.map(function (p) { return p.name; }); saveState(); return true; }
     }
     try {
       var data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
       var normalized = normalize(data);
-      if (normalized) { players = normalized; return true; }
+      if (normalized) { players = normalized; originalNames = players.map(function (p) { return p.name; }); return true; }
     } catch (e) {}
     return false;
   }
@@ -198,6 +200,7 @@
   var reshuffleBtn = document.getElementById("reshuffleBtn");
   var resetBtn = document.getElementById("resetBtn");
   var shareBtn = document.getElementById("shareBtn");
+  var restartBtn = document.getElementById("restartBtn");
   var message = document.getElementById("message");
 
   function shuffle(arr) {
@@ -247,6 +250,7 @@
       alert("Lägg in minst två namn för att skapa en cirkel.");
       return;
     }
+    originalNames = names.slice();
     players = shuffle(names).map(function (n) { return { name: n, out: false }; });
     highlight = { shooter: null, target: null };
     message.textContent = "";
@@ -447,10 +451,20 @@
       window.prompt("Kopiera länken:", url);
     }
   });
+  restartBtn.addEventListener("click", function () {
+    if (originalNames.length < 2) return;
+    players = shuffle(originalNames.slice()).map(function (n) { return { name: n, out: false }; });
+    highlight = { shooter: null, target: null };
+    message.textContent = "Leken är omstartad med samma namn i ny slumpad ordning – alla är med igen!";
+    message.className = "ok";
+    render();
+    saveState();
+  });
   resetBtn.addEventListener("click", function () {
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     try { history.replaceState(null, "", location.pathname); } catch (e) {}
     players = [];
+    originalNames = [];
     highlight = { shooter: null, target: null };
     message.textContent = "";
     message.className = "";
