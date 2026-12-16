@@ -33,9 +33,9 @@
   <!-- döskalle med tomteluva -->
   <text x="300" y="318" text-anchor="middle" font-size="80">💀</text>
   <g>
-    <polygon points="276,258 324,258 300,222" fill="#dc2626"/>
-    <rect x="270" y="252" width="60" height="11" rx="5.5" fill="#fff"/>
-    <circle cx="300" cy="219" r="6.5" fill="#fff"/>
+    <polygon points="276,262 324,262 300,224" fill="#dc2626"/>
+    <rect x="268" y="256" width="64" height="12" rx="6" fill="#fff"/>
+    <circle cx="300" cy="221" r="6.5" fill="#fff"/>
   </g>
   <!-- grönt meddelande -->
   <text x="560" y="270" fill="#4ade80" font-size="20" font-weight="bold">Charlie slår ut Anna</text>
