@@ -106,6 +106,7 @@
   body.lights-out .subtitle, body.lights-out .hint, body.lights-out #counter { color: #333; }
   body.lights-out h1 { text-shadow: none; }
   body.lights-out #circleWrap circle, body.lights-out #circleWrap line { visibility: hidden; }
+  body.lights-out .santa-hat circle, body.lights-out .santa-hat polygon, body.lights-out .santa-hat rect { visibility: visible; }
   body.lights-out #circleWrap .player-node text { visibility: hidden; }
   body.lights-out #counter { color: #333; }
   #snow { display: none; position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
@@ -337,11 +338,12 @@
     brim.setAttribute("height", 12);
     brim.setAttribute("rx", 6);
     brim.setAttribute("fill", "#fff");
-    var pompom = document.createElementNS(svgNS, "circle");
-    pompom.setAttribute("cx", cx);
-    pompom.setAttribute("cy", cy - 82);
-    pompom.setAttribute("r", 7);
-    pompom.setAttribute("fill", "#fff");
+    var pompom = document.createElementNS(svgNS, "text");
+    pompom.setAttribute("x", cx);
+    pompom.setAttribute("y", cy - 74);
+    pompom.setAttribute("text-anchor", "middle");
+    pompom.setAttribute("font-size", "20");
+    pompom.textContent = "\uD83D\uDC80";
     hat.appendChild(tri);
     hat.appendChild(brim);
     hat.appendChild(pompom);
