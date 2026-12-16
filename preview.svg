@@ -35,7 +35,7 @@
   <g>
     <polygon points="274,262 326,262 300,224" fill="#dc2626"/>
     <rect x="268" y="256" width="64" height="12" rx="6" fill="#fff"/>
-    <circle cx="300" cy="221" r="6.5" fill="#fff"/>
+    <text x="300" y="228" text-anchor="middle" font-size="18">💀</text>
   </g>
   <!-- grönt meddelande -->
   <text x="560" y="270" fill="#4ade80" font-size="20" font-weight="bold">Charlie slår ut Anna</text>
