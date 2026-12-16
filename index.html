@@ -108,6 +108,12 @@
   body.lights-out #circleWrap circle, body.lights-out #circleWrap line { visibility: hidden; }
   body.lights-out #circleWrap .player-node text { visibility: hidden; }
   body.lights-out #counter { color: #333; }
+  #snow { display: none; position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+  body.christmas #snow { display: block; }
+  .snowflake { position: absolute; top: -24px; color: #fff; opacity: 0.85; animation: fall linear infinite; }
+  @keyframes fall { to { transform: translateY(110vh); } }
+  .santa-hat { display: none; }
+  body.christmas .santa-hat { display: block; }
 </style>
 </head>
 <body>
@@ -136,6 +142,8 @@
     <input type="text" id="nameInput" placeholder="Skriv ett namn från cirkeln">
     <button class="btn-secondary" id="showTargetBtn">Vem slår hen ut?</button>
     <button class="btn-danger" id="markOutBtn">Nu är hen ute</button>
+    <button class="btn-secondary" id="reviveBtn">Återuppliva</button>
+    <button class="btn-secondary" id="snowBtn" title="Jul-läge: tomteluva + snö">❄</button>
   </div>
   <div id="message"></div>
   <div class="row">
@@ -146,6 +154,8 @@
     <button class="btn-secondary" id="resetBtn">Börja om med nya namn</button>
   </div>
 </div>
+
+<div id="snow"></div>
 
 <script>
 (function () {
@@ -218,6 +228,9 @@
   var resetBtn = document.getElementById("resetBtn");
   var shareBtn = document.getElementById("shareBtn");
   var lightsBtn = document.getElementById("lightsBtn");
+  var reviveBtn = document.getElementById("reviveBtn");
+  var snowBtn = document.getElementById("snowBtn");
+  var snow = document.getElementById("snow");
   var restartBtn = document.getElementById("restartBtn");
   var message = document.getElementById("message");
 
@@ -311,6 +324,28 @@
     skull.textContent = "\uD83D\uDC80";
     skull.addEventListener("click", function () { toggleLights(); });
     svg.appendChild(skull);
+
+    var hat = document.createElementNS(svgNS, "g");
+    hat.setAttribute("class", "santa-hat");
+    var tri = document.createElementNS(svgNS, "polygon");
+    tri.setAttribute("points", (cx - 26) + "," + (cy - 52) + " " + (cx + 26) + "," + (cy - 52) + " " + cx + "," + (cy - 92));
+    tri.setAttribute("fill", "#dc2626");
+    var brim = document.createElementNS(svgNS, "rect");
+    brim.setAttribute("x", cx - 32);
+    brim.setAttribute("y", cy - 58);
+    brim.setAttribute("width", 64);
+    brim.setAttribute("height", 12);
+    brim.setAttribute("rx", 6);
+    brim.setAttribute("fill", "#fff");
+    var pompom = document.createElementNS(svgNS, "circle");
+    pompom.setAttribute("cx", cx);
+    pompom.setAttribute("cy", cy - 94);
+    pompom.setAttribute("r", 7);
+    pompom.setAttribute("fill", "#fff");
+    hat.appendChild(tri);
+    hat.appendChild(brim);
+    hat.appendChild(pompom);
+    svg.appendChild(hat);
 
     if (highlight.shooter && highlight.target) {
       var a = positionOf(highlight.shooter, n, cx, cy, radius);
@@ -501,6 +536,44 @@
     lightsBtn.textContent = off ? "Tänd lampan" : "Släck lampan";
   }
   lightsBtn.addEventListener("click", toggleLights);
+
+  reviveBtn.addEventListener("click", function () {
+    var p = findPlayer(nameInput.value);
+    if (!p) {
+      message.textContent = "Hitta inget namn som heter \u201C" + nameInput.value.trim() + "\u201D i cirkeln.";
+      message.className = "error";
+      return;
+    }
+    if (!p.out) {
+      message.textContent = p.name + " är redan med i leken.";
+      message.className = "info";
+      render();
+      return;
+    }
+    p.out = false;
+    selected = p;
+    highlight = { shooter: null, target: null };
+    var remaining = activePlayers().length;
+    message.textContent = p.name + " är tillbaka i leken på samma plats! (" + remaining + " kvar)";
+    message.className = "ok";
+    render();
+    saveState();
+  });
+
+  snowBtn.addEventListener("click", function () {
+    document.body.classList.toggle("christmas");
+  });
+
+  for (var i = 0; i < 40; i++) {
+    var flake = document.createElement("span");
+    flake.className = "snowflake";
+    flake.textContent = "\u2744";
+    flake.style.left = (Math.random() * 100) + "%";
+    flake.style.fontSize = (8 + Math.random() * 14) + "px";
+    flake.style.animationDuration = (6 + Math.random() * 9) + "s";
+    flake.style.animationDelay = (-Math.random() * 15) + "s";
+    snow.appendChild(flake);
+  }
   restartBtn.addEventListener("click", function () {
     if (originalNames.length < 2) return;
     players = shuffle(originalNames.slice()).map(function (n) { return { name: n, out: false }; });
