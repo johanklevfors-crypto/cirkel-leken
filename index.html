@@ -327,9 +327,19 @@
 
     var hat = document.createElementNS(svgNS, "g");
     hat.setAttribute("class", "santa-hat");
+    var tilt = document.createElementNS(svgNS, "g");
+    tilt.setAttribute("transform", "rotate(62 " + cx + " " + (cy - 46) + ")");
     var tri = document.createElementNS(svgNS, "polygon");
     tri.setAttribute("points", (cx - 26) + "," + (cy - 40) + " " + (cx + 26) + "," + (cy - 40) + " " + cx + "," + (cy - 80));
     tri.setAttribute("fill", "#dc2626");
+    var pompom = document.createElementNS(svgNS, "circle");
+    pompom.setAttribute("cx", cx);
+    pompom.setAttribute("cy", cy - 82);
+    pompom.setAttribute("r", 7);
+    pompom.setAttribute("fill", "#fff");
+    tilt.appendChild(tri);
+    tilt.appendChild(pompom);
+    hat.appendChild(tilt);
     var brim = document.createElementNS(svgNS, "rect");
     brim.setAttribute("x", cx - 32);
     brim.setAttribute("y", cy - 46);
@@ -337,14 +347,7 @@
     brim.setAttribute("height", 12);
     brim.setAttribute("rx", 6);
     brim.setAttribute("fill", "#fff");
-    var pompom = document.createElementNS(svgNS, "circle");
-    pompom.setAttribute("cx", cx);
-    pompom.setAttribute("cy", cy - 82);
-    pompom.setAttribute("r", 7);
-    pompom.setAttribute("fill", "#fff");
-    hat.appendChild(tri);
     hat.appendChild(brim);
-    hat.appendChild(pompom);
     svg.appendChild(hat);
 
     if (highlight.shooter && highlight.target) {
